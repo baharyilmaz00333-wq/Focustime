@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
+<title>FocusTime</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* tek sütun: mod, halka sayaç, butonlar, günlük istatistik, söz */
+:root{--bg:#eef3f4;--panel:#fff;--fg:#12262b;--mute:#52696f;--line:#d3e0e2;--work:#0b7a75;--rest:#a35c00;--on:#fff;--f:'Sora',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a1e;--panel:#162529;--fg:#e6f1f2;--mute:#99b1b6;--line:#294046;--work:#45c9bf;--rest:#f0ae52;--on:#08181a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a1e;--panel:#162529;--fg:#e6f1f2;--mute:#99b1b6;--line:#294046;--work:#45c9bf;--rest:#f0ae52;--on:#08181a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f)}
+main{--acc:var(--work);max-width:420px;margin:auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px;text-align:center}
+main.rest{--acc:var(--rest)}
+h1{margin:0;font-size:22px}
+button{font:600 15px var(--f);border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:999px;padding:12px 20px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row [aria-pressed="true"]{border-color:var(--acc);color:var(--acc)}
+#go{background:var(--acc);border-color:var(--acc);color:var(--on);min-width:150px}
+.dial{position:relative;width:min(280px,100%);margin:auto}
+svg{display:block;width:100%;transform:rotate(-90deg)}
+circle{fill:none;stroke-width:5;stroke:var(--line)}
+#arc{stroke:var(--acc);stroke-linecap:round;stroke-dasharray:100}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#time{font-size:60px;font-weight:600;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);font-size:13px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+dl div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column-reverse;gap:4px}
+dd{margin:0;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+blockquote{margin:0;line-height:1.6;min-height:3.2em}
+header p{margin:6px 0 0}
+input{font:15px var(--f);width:100%;box-sizing:border-box;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left}
+.card h2{margin:0 0 8px;font-size:14px;color:var(--acc)}
+.card ul{margin:0;padding-left:18px;line-height:1.7;font-size:14px}
+.bar{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
+#fill{height:100%;width:0;background:var(--acc);transition:width .8s}
+main>*{animation:up .6s both}
+main>:nth-child(2){animation-delay:.08s}main>:nth-child(3){animation-delay:.16s}main>:nth-child(4){animation-delay:.24s}main>:nth-child(n+5){animation-delay:.32s}
+@keyframes up{from{transform:translateY(16px);opacity:.3}}
+button{transition:transform .15s}button:hover{transform:translateY(-2px)}button:active{transform:scale(.95)}
+#arc{transition:stroke-dashoffset .3s linear}
+.run .dial{animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.04)}}
+#quote{animation:fade .8s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+.bit{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:fall 2.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.bit{display:none}}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden}
+body{isolation:isolate}
+.sky i{position:absolute;width:60vmax;height:60vmax;border-radius:50%;opacity:.35;background:radial-gradient(circle,#2ec4b6,transparent 65%);top:-20vmax;left:-20vmax;animation:drift 16s ease-in-out infinite alternate}
+.sky i:nth-child(2){background:radial-gradient(circle,#f7a440,transparent 65%);top:30%;left:60%;animation-duration:21s;animation-direction:alternate-reverse}
+.sky i:nth-child(3){background:radial-gradient(circle,#8b7cf6,transparent 65%);top:65%;left:-10%;animation-duration:26s}
+@keyframes drift{to{transform:translate(18vw,14vh) scale(1.25)}}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;padding:12px 16px;font-size:13px}
+nav a{color:var(--fg);text-decoration:none}nav a:hover{color:var(--work)}
+header h1{font-size:30px}
+.focusbox{display:flex;flex-direction:column;gap:20px}
+.zen .focusbox{position:fixed;inset:0;z-index:20;background:var(--bg);justify-content:center;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);overflow:auto}
+.zen>*{animation:none}
+#add{display:flex;gap:8px}#add input{min-width:0}
+.card #list{list-style:none;padding:0}
+#list li{display:flex;align-items:center;gap:8px;margin-top:8px;animation:fade .4s}
+#list label{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;gap:8px}
+#list input{width:auto}#list :checked+span{text-decoration:line-through;color:var(--mute)}
+#list button{padding:4px 12px;font-size:13px}
+.card,dl div{transition:translate .25s,box-shadow .25s,border-color .25s;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+dl div:nth-child(2){animation-delay:.15s}
+@supports (animation-timeline:view()){.card,dl div{animation:pop linear both;animation-timeline:view();animation-range:entry 0% entry 60%}}
+.card:hover,dl div:hover,.card:focus-within{translate:0 -4px;border-color:var(--acc);box-shadow:0 10px 24px #0002}
+@keyframes pop{from{scale:.9;opacity:.4}}
+#snooze{border:2px dashed var(--acc);color:var(--acc);animation:wiggle 1.6s ease-in-out infinite}
+@keyframes wiggle{80%,100%{rotate:0deg}85%{rotate:-3deg}90%{rotate:3deg}}
+body{animation:hue 24s ease-in-out infinite alternate}
+@keyframes hue{0%{background-color:var(--bg)}33%{background-color:color-mix(in srgb,#8b7cf6 22%,var(--bg))}66%{background-color:color-mix(in srgb,#f78fb3 22%,var(--bg))}100%{background-color:color-mix(in srgb,#2ec4b6 24%,var(--bg))}}
+#alert{position:fixed;z-index:40;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 16px);max-width:380px;margin:auto;background:var(--panel);border:2px solid var(--acc,var(--work));border-radius:16px;padding:16px;text-align:center;box-shadow:0 12px 32px #0004;animation:pop .5s}
+#alert p{margin:0 0 10px;font-weight:600}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap">
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<nav><b>FocusTime</b><a href="#sayac">Sayaç</a><a href="#gorevler">Görevler</a><a href="#ilerleme">İlerleme</a><a href="#ipuclari">İpuçları</a></nav>
+<div id="alert" role="alert" hidden><p id="msg"></p><button id="ok">Tamam</button></div>
+<main id="app">
+<header><h1>Odaklan, öğren, ilerle.</h1><p class="sub">Öğrenciler için odaklanma köşesi</p></header>
+<section class="card"><h2>Günün sözü · <span id="date"></span></h2><blockquote id="daily"></blockquote></section>
+<input id="task" aria-label="Çalışacağın konu" placeholder="Şimdi ne çalışacaksın?" maxlength="80">
+<div id="sayac" class="focusbox"><div class="row"><button id="mw">Çalışma · 30 dk</button><button id="mr">Mola · 10 dk</button></div>
+<div class="dial">
+<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="arc" cx="50" cy="50" r="46" pathLength="100"/></svg>
+<div class="mid"><div id="time" role="timer">30:00</div><div class="sub" id="status" aria-live="polite">Başlamaya hazır</div></div>
+</div>
+<div class="row"><button id="go">Başlat</button><button id="reset">Sıfırla</button></div>
+<div class="row"><button id="snooze" hidden>5 dk ertele</button></div>
+<div class="row" role="group" aria-label="Arka plan sesi"><button data-s="rain" aria-pressed="false">Yağmur</button><button data-s="forest" aria-pressed="false">Orman</button><button data-s="birds" aria-pressed="false">Kuş</button><button data-s="sea" aria-pressed="false">Deniz</button></div>
+<div class="row"><button id="zen" aria-pressed="false">Odak modu</button></div></div>
+<section class="card" id="gorevler"><h2>Yapılacaklar</h2><form id="add"><input id="new" aria-label="Yeni görev" placeholder="Yeni görev" maxlength="80"><button>Ekle</button></form><ul id="list"></ul></section>
+<dl id="ilerleme">
+<div><dt class="sub">Bugün tamamlanan çalışma</dt><dd id="count">0</dd></div>
+<div><dt class="sub">Bugünkü odaklanma süresi</dt><dd id="focus">0 dk</dd></div>
+</dl>
+<section class="card"><h2>Günlük hedef: 4 çalışma</h2><div id="goal" class="sub"></div><div class="bar"><div id="fill"></div></div></section>
+<section class="card" id="ipuclari"><h2>Odaklanma ipuçları</h2><ul><li>Telefonu sessize al ve başka odaya koy.</li><li>Her çalışmada tek bir konu seç.</li><li>Yanına su al, masanı sadeleştir.</li><li>Molada ayağa kalk ve gözlerini dinlendir.</li></ul></section>
+<section class="card"><h2>Motivasyon sözü</h2><blockquote id="quote"></blockquote><button id="next">Yeni söz</button></section>
+<div class="sub">İstatistikler bu tarayıcıda saklanır ve her gün sıfırdan başlar.</div>
+</main>
+<script>
+const LEN={work:1800000,rest:600000},KEY='focustime';
+const Q=["Küçük adımlar büyük yollar aşar.","Başlamak, işin yarısıdır.","Şu an sadece tek bir işe odaklan.","Damlaya damlaya göl olur.","Mükemmel olması gerekmiyor, ilerlemen yeter.","Bugünkü emeğin yarınki rahatlığındır.","Zorlandığın yer, geliştiğin yerdir.","Dinlenmek de işin bir parçası.","Telefonu bırak, hedefini tut.","Dün yapamadıysan bugün yeniden başla.","Her çözdüğün soru seni hedefine yaklaştırır.","Yanlışların, öğreneceklerini gösterir.","Düzenli çalışmak, son gece çalışmaktan güçlüdür.","Kendini başkasıyla değil, dünkü halinle kıyasla.","Bir sayfa bile hiç okumamaktan iyidir.","Merak et, sor, öğren.","Sabır da çalışmanın bir parçası.","Bugün attığın adım yarın fark yaratır.","Zor soru, beynin için antrenmandır.","Hedefini hatırla, sonra bir sayfa daha çevir.","Azim, yeteneğin en iyi arkadaşıdır.","Hata yapmak denediğinin kanıtıdır.","Önce başla, istek arkadan gelir.","Her gün biraz, sonunda çok eder.","Dikkatin senin en değerli hazinen.","Yavaş ilerlemek durmaktan iyidir.","Anlamadığını sormak cesarettir.","Tekrar, öğrenmenin kapısıdır.","Planlı bir saat, dağınık bir günden verimlidir.","Kendine güven, emeğine daha çok güven.","Bir konuyu bitirmek on konuya göz gezdirmekten iyidir.","Yorulduysan bırakma, mola ver.","Bugünün sorusu yarının kolaylığıdır.","Başarı, tekrar edilen küçük çabalardır.","Masaya oturduğun an kazanmaya başlarsın.","Sessizlik, düşünmeye yer açar.","Hayalin büyükse adımların düzenli olsun.","Öğrenmek acele istemez.","Kolay olanı değil, gerekli olanı önce yap.","Dünden bir soru fazla çözmek de ilerlemedir.","Not al; unutmak doğaldır.","Vazgeçmeden önce bir kez daha dene.","Emek verdiğin hiçbir dakika boşa gitmez.","İyi bir uyku da ders çalışmanın parçasıdır.","Ertelediğin iş büyür, başladığın iş küçülür.","Bildiğini birine anlatırsan daha iyi öğrenirsin.","Odaklanmak, hayır diyebilmektir.","Her uzman bir zamanlar acemiydi.","Sınav bir gün, öğrendiklerin yıllarca seninle.","Kendine karşı sabırlı ol.","Küçük bir hedef koy ve onu bitir.","Merakın pusulan olsun.","Disiplin, istemediğin günlerde de gelmektir.","Temiz bir masa, sakin bir başlangıçtır.","Bugün elinden geleni yapman yeterli.","Zirveye basamak basamak çıkılır.","Gelecekteki sen bu çabaya teşekkür edecek."];
+const $=id=>document.getElementById(id);
+const day=()=>new Date().toLocaleDateString('sv');
+let s={mode:'work',left:LEN.work,running:false,last:0,day:day(),count:0,focus:0},q=Math.floor(Math.random()*Q.length),audio;
+try{Object.assign(s,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+function roll(){if(s.day!==day()){s.day=day();s.count=0;s.focus=0}}
+function quote(){q=(q+1)%Q.length;const e=$('quote');e.textContent='“'+Q[q]+'”';e.style.animation='none';e.offsetWidth;e.style.animation=''}
+function confetti(){for(let i=0;i<60;i++){const e=document.createElement('i');e.className='bit';e.style.left=Math.random()*98+'%';e.style.background=['#0b7a75','#f0ae52','#e4577a','#5b7cfa'][i%4];e.style.animationDelay=Math.random()*.6+'s';document.body.append(e);setTimeout(()=>e.remove(),3500)}}
+function daily(){const n=new Date();$('daily').textContent='“'+Q[Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5)%Q.length]+'”';$('date').textContent=n.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})}
+function beep(next){try{(next==='rest'?[880,660,523,660]:[523,659,784,1047]).forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.28;o.frequency.value=hz;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.5)})}catch(e){}}
+function unlock(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
+addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
+function tick(){
+  roll();
+  if(s.running){
+    const now=Date.now(),d=Math.min(Math.max(now-s.last,0),s.left);
+    s.last=now;s.left-=d;
+    if(s.mode==='work')s.focus+=d;
+    if(s.left<=0){
+      const was=s.mode,late=s.snooze;
+      if(was==='work'&&!late){s.count++;confetti()}
+      const next=was==='work'?'rest':'work';
+      setMode(next);s.running=true;s.last=now;s.offer=true;
+      $('status').textContent=next==='rest'?'Mola zamanı!':'Odaklanma zamanı!';
+      beep(next);quote();notify(next==='rest'?'Mola zamanı! Biraz dinlen.':'Mola bitti, ders başlıyor!');
+    }
+    save();
+  }
+  draw();
+}
+function draw(){
+  const t=Math.ceil(s.left/1000),str=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+  $('time').textContent=str;
+  document.title=s.running?str+' FocusTime':'FocusTime';
+  $('arc').style.strokeDashoffset=100*(1-s.left/(s.total||LEN[s.mode]));
+  $('go').textContent=s.running?'Duraklat':s.left<(s.total||LEN[s.mode])?'Devam et':'Başlat';
+  $('app').className=(s.mode==='rest'?'rest':'')+(s.running?' run':'')+($('app').dataset.zen?' zen':'');
+  daily();
+  $('snooze').hidden=!(s.offer&&s.total-s.left<300000);
+  $('fill').style.width=Math.min(s.count/4,1)*100+'%';
+  $('goal').textContent=s.count>=4?'Hedef tamam, harikasın!':s.count+' / 4 tamamlandı';
+  $('mw').setAttribute('aria-pressed',s.mode==='work');
+  $('mr').setAttribute('aria-pressed',s.mode==='rest');
+  $('count').textContent=s.count;
+  const m=Math.floor(s.focus/60000);
+  $('focus').textContent=m<60?m+' dk':Math.floor(m/60)+' sa '+m%60+' dk';
+}
+function setMode(m){s.mode=m;s.left=s.total=LEN[m];s.running=false;s.snooze=false;s.offer=false}
+$('snooze').onclick=()=>{tick();if(!s.offer)return;setMode(s.mode==='work'?'rest':'work');s.left=s.total=300000;s.snooze=true;s.running=true;s.last=Date.now();$('status').textContent=s.mode==='work'?'5 dk daha çalışma':'5 dk daha mola';save();draw()};
+$('go').onclick=()=>{
+  try{audio=audio||new AudioContext();audio.resume()}catch(e){}
+  if(s.running){tick();if(!s.running)return;s.running=false;$('status').textContent='Duraklatıldı'}
+  else{s.running=true;s.last=Date.now();$('status').textContent=s.mode==='work'?'Odaklanma zamanı':'Mola'}
+  save();draw();
+};
+function choose(m){tick();setMode(m);$('status').textContent='Başlamaya hazır';save();draw()}
+$('mw').onclick=()=>choose('work');
+$('mr').onclick=()=>choose('rest');
+$('reset').onclick=()=>choose(s.mode);
+$('next').onclick=quote;
+if(s.running)$('status').textContent=s.mode==='work'?'Odaklanma zamanı':'Mola';
+$('task').value=s.task||'';$('task').oninput=e=>{s.task=e.target.value;save()};
+s.todos=s.todos||[];
+function todos(){$('list').replaceChildren(...s.todos.map((t,i)=>{const li=document.createElement('li'),l=document.createElement('label'),c=document.createElement('input'),x=document.createElement('span'),b=document.createElement('button');c.type='checkbox';c.checked=t.done;c.onchange=()=>{t.done=c.checked;save()};x.textContent=t.text;b.textContent='Sil';b.onclick=()=>{s.todos.splice(i,1);save();todos()};l.append(c,x);li.append(l,b);return li}))}
+$('add').onsubmit=e=>{e.preventDefault();const v=$('new').value.trim();if(!v)return;s.todos.push({text:v,done:false});$('new').value='';save();todos()};
+let sound=null;
+function ambient(kind){
+  const out=audio.createGain(),nodes=[];let timer;out.connect(audio.destination);
+  function noise(freq,vol,swell){
+    const buf=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+    n.buffer=buf;n.loop=true;f.type='lowpass';f.frequency.value=freq;g.gain.value=vol;n.connect(f).connect(g).connect(out);n.start();nodes.push(n);
+    if(swell){const o=audio.createOscillator(),k=audio.createGain();o.frequency.value=.12;k.gain.value=vol*.85;o.connect(k).connect(g.gain);o.start();nodes.push(o)}
+  }
+  function chirp(){
+    const base=2200+Math.random()*1800,n=2+Math.floor(Math.random()*4);
+    for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.14;o.frequency.setValueAtTime(base,t);o.frequency.exponentialRampToValueAtTime(base*1.4,t+.09);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.08,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.11);o.connect(g).connect(out);o.start(t);o.stop(t+.12)}
+  }
+  function loop(gap){chirp();timer=setTimeout(()=>loop(gap),500+Math.random()*gap)}
+  if(kind==='rain')noise(1800,.12);
+  if(kind==='sea')noise(600,.25,true);
+  if(kind==='forest'){noise(350,.15,true);loop(4000)}
+  if(kind==='birds')loop(1200);
+  return {kind,stop(){clearTimeout(timer);nodes.forEach(n=>n.stop());out.disconnect()}};
+}
+document.querySelectorAll('[data-s]').forEach(btn=>btn.onclick=()=>{try{
+  unlock();const k=btn.dataset.s,was=sound&&sound.kind;
+  if(sound){sound.stop();sound=null}
+  if(was!==k)sound=ambient(k);
+  document.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',!!sound&&x.dataset.s===sound.kind))
+}catch(e){$('status').textContent='Bu cihazda ses açılamadı'}});
+function notify(text){$('msg').textContent=text;$('alert').hidden=false;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+$('ok').onclick=()=>{$('alert').hidden=true};
+let lock=null,asking=false;
+async function awake(){try{
+  if(s.running&&!lock&&!asking&&!document.hidden){asking=true;lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>{lock=null}}
+  else if(!s.running&&lock){await lock.release()}
+}catch(e){}asking=false}
+setInterval(awake,2000);
+function zen(on){$('app').dataset.zen=on?1:'';$('zen').textContent=on?'Odak modundan çık':'Odak modu';$('zen').setAttribute('aria-pressed',on);draw();
+  try{const p=on?document.documentElement.requestFullscreen():document.fullscreenElement&&document.exitFullscreen();p&&p.catch(()=>{})}catch(e){}}
+$('zen').onclick=()=>zen(!$('app').dataset.zen);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('app').dataset.zen)zen(false)});
+todos();quote();tick();setInterval(tick,250);
+</script>
